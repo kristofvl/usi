@@ -1,6 +1,10 @@
+// --- header shape: the two numbers to tweak ---------------------------------
+const HDR_H = 97; // header height in px (desktop; mobile stays 47)
+const SLANT_DEG = 20; // shear angle in degrees: + leans like "/" (uni-siegen.de), - leans like "\"
+// -----------------------------------------------------------------------------
 let imgwidth = "196px",
-	i1adj = "41px",
-	i2adj = "57px",
+	i1adj = HDR_H - 84 + "px", // logos stay anchored to the bottom edge (41px at 125px)
+	i2adj = HDR_H - 68 + "px", // (57px at 125px)
 	isMobile = false; // defaults for non-mobile
 var doc = document,
 	win = window;
@@ -78,10 +82,16 @@ function draw_header() {
 	var svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
 	svg.setAttribute("z-index", 5);
 	svg.setAttribute("width", x_size);
-	svg.setAttribute("height", 125);
+	// drawn height, and the x offset between the top and bottom end of a diagonal edge
+	// (bottom = top + SLANT, so SLANT < 0 leans like "/"):
+	var H = isMobile ? 47 : HDR_H,
+		SLANT = -Math.round(H * Math.tan((SLANT_DEG * Math.PI) / 180));
+	svg.setAttribute("height", H);
 	svg.setAttribute("style", "position:absolute;left:0px");
-	var x = [0, isMobile ? 130 : 200, isMobile ? 190 : 260, 0],
-		w = isMobile ? 135 : 205,
+	// L = x of the left block's top-right corner (widened for "/" so its bottom stays as wide as before)
+	var L = (isMobile ? 145 : 200) + Math.max(0, -SLANT),
+		x = [0, L, L + SLANT, 0],
+		w = L + 5,
 		rightW = isMobile ? 147 : 217,
 		c = [
 			"#0d3f00",
@@ -104,17 +114,19 @@ function draw_header() {
 		poly.setAttribute("id", "poly" + p);
 		poly.setAttribute(
 			"points",
-			x[0] + ",0 " + x[1] + ",0 " + x[2] + ",125 " + x[3] + ",125",
+			x[0] + ",0 " + x[1] + ",0 " + x[2] + "," + H + " " + x[3] + "," + H,
 		);
 		if (p == maxP - 1) poly.setAttribute("z-index", 1);
 		// updates for the next round:
-		if (p == 0) x[3] = 60;
+		if (p == 0) x[3] = SLANT;
 		for (i = 0; i < 4; i++) x[i] += w;
 		if (p == maxP - 2) {
 			x[1] = x[2] = x_size;
 		}
 		if (p == 0) {
-			w = Math.floor((x_size - rightW - (isMobile ? 157 : 260)) / (maxP - 2));
+			w = Math.floor(
+					(x_size - rightW - L - Math.max(0, SLANT)) / (maxP - 2),
+				);
 			x[1] = x[0] + w;
 			x[2] = x[3] + w;
 		}
@@ -122,8 +134,10 @@ function draw_header() {
 	}
 	var poly = doc.createElementNS("http://www.w3.org/2000/svg", "polygon"); // left white slash
 	poly.setAttribute("fill", "white");
-	if (isMobile) poly.setAttribute("points", "130,0  135,0  195,125  190,125");
-	else poly.setAttribute("points", "200,0  205,0  265,125  260,125");
+	poly.setAttribute(
+		"points",
+		L + ",0 " + (L + 5) + ",0 " + (L + 5 + SLANT) + "," + H + " " + (L + SLANT) + "," + H,
+	);
 	svg.appendChild(poly);
 	previousSVG = hdr.lastChild;
 	if (previousSVG.tagName == "svg") previousSVG.remove();
@@ -133,7 +147,7 @@ function draw_header() {
 		doc.getElementById("usi_header").style.height = "47px";
 		svg.setAttribute("height", "47px");
 	} else {
-		doc.getElementById("usi_header").style.height = "125px";
+		doc.getElementById("usi_header").style.height = HDR_H + "px";
 	}
 	doc.getElementById("poly1").style.fillOpacity = 1;
 }
